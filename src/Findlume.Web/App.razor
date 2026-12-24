@@ -1,0 +1,17 @@
+@page "/"
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <base href="/"/>
+  <ImportMap />
+  <title>Findlume · Local search</title>
+  <link rel="stylesheet" href="@Assets["app.css"]"/>
+  <link rel="stylesheet" href="_content/Findlume.UI/findlume.css"/>
+</head>
+<body>
+  <Findlume.UI.Search @rendermode="InteractiveServer" />
+  <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>

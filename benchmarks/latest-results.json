@@ -1,0 +1,51 @@
+{
+  "generatedUtc": "2026-12-23T19:23:33Z",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpuCount": 16,
+  "modelRevision": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "documentCount": 101,
+  "passageCount": 102,
+  "startupAndIndexSeconds": 7.617,
+  "queryCount": 50,
+  "labelledNoHitCount": 10,
+  "peakHostRssBytes": null,
+  "peakHostRssNote": "Not measured; the runner uses Python standard library only.",
+  "results": [
+    {
+      "mode": "keyword",
+      "modeUsed": "keyword",
+      "positiveQueryCount": 40,
+      "noHitQueryCount": 10,
+      "recallAt10": 0.8,
+      "mrrAt10": 0.7291666666666667,
+      "ndcgAt10": 0.7473197315178594,
+      "noHitAccuracy": 1.0,
+      "p50LatencyMs": 4.36705001629889,
+      "p95LatencyMs": 26.02849993854761
+    },
+    {
+      "mode": "hybrid",
+      "modeUsed": "hybrid",
+      "positiveQueryCount": 40,
+      "noHitQueryCount": 10,
+      "recallAt10": 0.875,
+      "mrrAt10": 0.8145833333333334,
+      "ndcgAt10": 0.8298134016304077,
+      "noHitAccuracy": 0.0,
+      "p50LatencyMs": 14.195249998010695,
+      "p95LatencyMs": 36.77599993534386
+    },
+    {
+      "mode": "semantic",
+      "modeUsed": "semantic",
+      "positiveQueryCount": 40,
+      "noHitQueryCount": 10,
+      "recallAt10": 0.95,
+      "mrrAt10": 0.8791666666666667,
+      "ndcgAt10": 0.8969981550348463,
+      "noHitAccuracy": 0.0,
+      "p50LatencyMs": 13.127650017850101,
+      "p95LatencyMs": 36.09289997257292
+    }
+  ]
+}

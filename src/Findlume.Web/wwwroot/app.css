@@ -1,0 +1,36 @@
+:root{font:16px/1.55 system-ui,sans-serif;color:#142f33;background:#f7f9f8}
+*{box-sizing:border-box}
+body,h2,p{margin:0}
+header,.row,.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{background:white;border-bottom:1px solid #dfe7e5;padding:16px 6%}
+strong{font-size:22px;letter-spacing:-.7px}
+.logo{color:#087869;font-size:26px;vertical-align:-1px}
+.status,small,.meta{font-size:13px;color:#52716c}
+.status{color:#037260}
+main{width:min(870px,92%);margin:7vh auto 100px}
+h1{font-size:clamp(24px,4.2vw,40px);font-weight:650;letter-spacing:-1.6px}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d8e2df;border-radius:9px;padding:8px 14px;cursor:pointer}
+input{flex:1;min-width:0;font-size:18px;border:0;cursor:text}
+.bar{background:white;border:1px solid #bed3cf;padding:9px;border-radius:15px;box-shadow:0 6px 25px #0f44380b}
+.bar button{background:#076858;color:white;padding:11px 22px;border:none}
+button:disabled{opacity:.55}
+nav{justify-content:flex-start;flex-wrap:wrap;margin:15px 0 34px}
+select,button.link,button.sample,aside button{font-size:14px}
+article,aside{padding:21px 24px;border:1px solid #dce5e2;border-radius:14px;background:white;margin:12px 0}
+section{margin-top:45px}
+section h2{color:#627773;font-size:14px;font-weight:500}
+h2{font-size:19px;overflow-wrap:anywhere;letter-spacing:-.35px;margin:6px 0 10px}
+p{white-space:pre-wrap;overflow-wrap:anywhere;color:#334e50;font-size:15px;margin-bottom:12px}
+button.sample{border-radius:24px;margin:0 8px 8px 0}
+summary{font-size:14px;color:#076858;cursor:pointer}
+.passage{padding:12px 0}
+aside .row{margin-bottom:10px}
+button:hover,select:hover{border-color:#096554}
+@media(max-width:540px){.bar button{padding:10px}input{font-size:16px;padding:4px}nav{gap:6px}select{font-size:13px;padding:6px}.row{flex-wrap:wrap}header{padding:12px}.status{font-size:12px}}
+select{height:40px;padding-block:0;line-height:normal;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #087869;outline-offset:2px}
+.picker{position:relative;display:inline-flex;align-items:center;gap:12px;padding:8px 13px;border:1px solid #d8e2df;background:white;border-radius:9px;font-size:14px;max-width:100%}
+.picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.picker:focus-within{outline:2px solid #087869}
+article button.link{padding:0;border:0;color:#076858}

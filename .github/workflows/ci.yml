@@ -1,0 +1,43 @@
+name: Build and verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - if: runner.os == 'Windows'
+        run: dotnet restore
+      - if: runner.os == 'Windows'
+        run: dotnet build -c Release --no-restore
+      - if: runner.os == 'Windows'
+        run: dotnet test -c Release --no-build
+      - if: runner.os == 'Windows'
+        run: dotnet publish src/Findlume.Desktop -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+      - if: runner.os == 'Linux'
+        run: dotnet restore tests/Findlume.Tests/Findlume.Tests.csproj
+      - if: runner.os == 'Linux'
+        run: dotnet build -c Release tests/Findlume.Tests/Findlume.Tests.csproj
+      - if: runner.os == 'Linux'
+        run: dotnet build -c Release src/Findlume.Web/Findlume.Web.csproj
+      - if: runner.os == 'Linux'
+        run: dotnet build -c Release src/Findlume.Cli/Findlume.Cli.csproj
+      - if: runner.os == 'Linux'
+        run: dotnet test -c Release tests/Findlume.Tests/Findlume.Tests.csproj
+      - if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          dotnet run --project src/Findlume.Web -c Release --no-build &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:5187/health/live
+          CONFIGURATION=Release timeout 120 python3 scripts/smoke.py
+      - if: runner.os == 'Linux'
+        run: docker compose -f deploy/compose.yaml build

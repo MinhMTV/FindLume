@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Findlume.Cli/Findlume.Cli.csproj" />
+    <Project Path="src/Findlume.Core/Findlume.Core.csproj" />
+    <Project Path="src/Findlume.UI/Findlume.UI.csproj" />
+    <Project Path="src/Findlume.Desktop/Findlume.Desktop.csproj" />
+    <Project Path="src/Findlume.Web/Findlume.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Findlume.Tests/Findlume.Tests.csproj" />
+  </Folder>
+</Solution>

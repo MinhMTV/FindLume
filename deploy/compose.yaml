@@ -1,0 +1,11 @@
+services:
+  findlume:
+    build: ..
+    ports: ["127.0.0.1:5187:8080"]
+    volumes:
+      - findlume-data:/app/data
+      - ../models:/models:ro
+      - ../samples/demo:/documents:ro
+    restart: unless-stopped
+volumes:
+  findlume-data:

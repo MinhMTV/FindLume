@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.db*
+*.lock
+*.onnx
+models/
+**/data/
+.env
+TestResults/
+*.nupkg
+artifacts/
