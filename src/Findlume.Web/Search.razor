@@ -1,0 +1,98 @@
+@implements IDisposable
+@inject Engine Engine
+@inject Worker Worker
+
+<header>
+  <strong><span class="logo">✳︎</span> Findlume</strong>
+  <div class="status">● @(Engine.Model==null?"Keyword index":"Local E5 model")</div>
+</header>
+<main>
+    <div class="row"><h1>Search your library</h1><button class="link" @onclick="()=>manage=!manage">@(manage?"Close":"Collections")</button></div>
+    @if (manage)
+    {
+        <aside>
+        @foreach(var id in Engine.Roots.Keys)
+        {
+            var job=Worker.Jobs.FirstOrDefault(x=>x.Collection==id);
+            <div class="row"><b>@id</b> <span>@job?.State · @job?.Progress files · @(job?.Result?.Failed??0) failed</span>
+                <button @onclick="()=>Worker.Queue(id)">Rescan</button></div>
+        }
+        <small>Manage folders with Findlume__Roots__NAME on the host.</small>
+        </aside>
+    }
+    <form @onsubmit="Run" @onsubmit:preventDefault>
+        <div class="bar"><input aria-label="Search" @bind="query" @bind:event="oninput" placeholder="Search text, code or a file name" maxlength="400" />
+            <button type="submit" disabled="@(busy||string.IsNullOrWhiteSpace(query))">@(busy?"Searching…":"Search")</button></div>
+        <nav>
+            <label class="picker"><span>@(char.ToUpperInvariant(mode[0])+mode[1..])</span>⌄<select aria-label="Search mode" @bind="mode">
+                <option value="hybrid">Hybrid</option><option value="keyword">Keyword</option>
+                <option value="semantic" disabled="@(Engine.Model==null)">Semantic</option><option value="filename">File name</option>
+            </select></label>
+            <label class="picker"><span>@(collection==""?"All collections":collection)</span>⌄<select aria-label="Collection" @bind="collection"><option value="">All collections</option>
+                @foreach(var id in Engine.Roots.Keys){<option value="@id">@id</option>}
+            </select></label>
+            <label class="picker"><span>@(extension==""?"All formats":extension)</span>⌄<select aria-label="Format" @bind="extension"><option value="">All formats</option>
+                @foreach(var ext in Sources.Types){<option value="@ext">@ext</option>}
+            </select></label>
+        </nav>
+    </form>
+    @if(Worker.Jobs.Any(j=>j.State!="ready")){<p role="status">Index incomplete. Check Collections for progress or failures.</p>}
+    @if(error!=null){<p role="alert">@error</p>}
+    @if(result!=null)
+    {
+        <div class="row meta"><span>@result.Results.Length documents · @result.ModeUsed</span><span>@result.Notice</span></div>
+        @if(result.Results.Length==0){<p>No results. Try a different phrase or remove a filter.</p>}
+        @foreach(var hit in result.Results)
+        {
+            <article>
+                <small>@hit.Collection · @hit.Passages[0].Location</small>
+                <h2>@hit.Path</h2>
+                <p>@hit.Passages[0].Text</p>
+                <button type="button" class="link" @onclick="()=>Toggle(hit)">@(expanded==hit.DocumentId?"Close preview":"Preview indexed passages")</button>
+                @if(expanded==hit.DocumentId)
+                {
+                    @foreach(var passage in preview)
+                    {<div class="passage"><small>@passage.Location</small><p>@passage.Text</p></div>}
+                }
+            </article>
+        }
+    }
+    else if (!busy)
+    {
+        <section><h2>Try a search</h2>
+        @foreach(var sample in new[]{"remote work","SQL","tomatoes"})
+        {<button class="sample" @onclick="async ()=>{query=sample;await Run();}">@sample</button>}
+        </section>
+    }
+</main>
+@code {
+    string query="",mode="hybrid",collection="",extension="";
+    bool manage,busy;
+    string? error;
+    Response? result;
+    string? expanded;
+    Passage[] preview=[];
+    void Toggle(Hit hit)
+    {
+        expanded=expanded==hit.DocumentId?null:hit.DocumentId;
+        preview=expanded==null?[]:Engine.Read(hit.DocumentId,hit.Collection);
+    }
+    readonly CancellationTokenSource stop=new();
+    protected override void OnInitialized(){_=Refresh();}
+    async Task Refresh()
+    {
+        using var timer=new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try {while(await timer.WaitForNextTickAsync(stop.Token)) await InvokeAsync(StateHasChanged);}
+        catch(OperationCanceledException){}
+    }
+    async Task Run()
+    {
+        if(busy || string.IsNullOrWhiteSpace(query))return;
+        error=null;busy=true;result=null;expanded=null;preview=[];
+        var request=new Request(query,mode,10,collection==""?null:collection,extension==""?null:extension);
+        try {result=await Task.Run(()=>Engine.Search(request,stop.Token));}
+        catch(Exception){error="Search failed. Check your filters and index status.";}
+        finally {busy=false;}
+    }
+    public void Dispose(){stop.Cancel();stop.Dispose();}
+}

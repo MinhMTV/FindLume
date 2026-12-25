@@ -1,0 +1,24 @@
+{
+  "createdUtc": "2026-12-23T22:33:18.8151238+00:00",
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "framework": ".NET 10.0.16",
+  "processorCount": 16,
+  "model": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "generatedFiles": 250,
+  "scan": {
+    "Checked": 250,
+    "Updated": 250,
+    "Removed": 0,
+    "Failed": 0,
+    "Skipped": 0,
+    "Complete": true
+  },
+  "indexingWallSeconds": 24.592,
+  "indexingCpuSeconds": 48,
+  "queryP50Milliseconds": 22.68,
+  "queryP95Milliseconds": 77.53,
+  "peakWorkingSetMiB": 880.3,
+  "databaseMiB": 3.38,
+  "corpusBytes": 429140,
+  "note": "Synthetic selected folder only. Peak working set includes process startup and optional model loading; it is not a hard limit."
+}

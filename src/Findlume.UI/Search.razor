@@ -1,0 +1,135 @@
+@implements IDisposable
+@inject Engine Engine
+@inject IIndexCoordinator Indexer
+@inject IFileActions FileActions
+@inject ISourceManager SourceManager
+@inject ILocalRagAssistant Rag
+@inject IRagModelManager RagModelManager
+
+<header><strong><span class="logo">✳</span> Findlume</strong><span class="status">● @(Engine.Model is null ? "Keyword index" : "Local E5 model")</span></header>
+<main>
+    <div class="row"><h1>Search your library</h1><div class="row actions"><button class="link" @onclick="() => manage = !manage">@(manage ? "Close" : "Sources")</button>@if (SourceManager.IsSupported) { <button class="link" @onclick="SourceManager.ManageAsync">Manage folders</button> }</div></div>
+    @if (manage)
+    {
+        <aside>
+            @foreach (var id in Engine.Roots.Keys)
+            {
+                var job = Indexer.Jobs.FirstOrDefault(x => x.Collection == id);
+                <div class="row"><b>@Engine.Roots[id]</b><span>@job?.State · @job?.Progress / @job?.Total content files</span><button @onclick="() => Indexer.Queue(id)">Rescan</button></div>
+            }
+            @if (!Engine.Roots.Any()) { <p>No folders are configured yet.</p> }
+        </aside>
+    }
+    <form @onsubmit="Run" @onsubmit:preventDefault>
+        <div class="bar"><input aria-label="Search" autofocus @bind="query" @bind:event="oninput" placeholder="Search text, code or a file name" maxlength="400" />
+            <button type="submit" disabled="@(busy || string.IsNullOrWhiteSpace(query))">@(busy ? "Searching…" : "Search")</button></div>
+        <nav>
+            <label class="picker"><span>@mode</span><select aria-label="Search mode" @bind="mode"><option value="hybrid">Hybrid</option><option value="keyword">Keyword</option><option value="semantic" disabled="@(Engine.Model is null)">Semantic</option><option value="filename">File name</option></select></label>
+            <label class="picker"><span>@(collection == "" ? "All sources" : collection)</span><select aria-label="Source" @bind="collection"><option value="">All sources</option>@foreach (var id in Engine.Roots.Keys) { <option value="@id">@id</option> }</select></label>
+            <label class="picker"><span>@(extension == "" ? "All formats" : extension)</span><select aria-label="Format" @bind="extension"><option value="">All formats</option>@foreach (var ext in Sources.Types) { <option value="@ext">@ext</option> }</select></label>
+        </nav>
+    </form>
+    @foreach (var job in Indexer.Jobs.Where(j => j.State is "queued" or "running"))
+    {
+        <section class="index-progress" role="status" aria-live="polite">
+            <div class="row"><strong>Indexing @Engine.Roots.GetValueOrDefault(job.Collection, job.Collection)</strong><span>@(job.Total > 0 ? $"{job.Progress} / {job.Total} content files" : "Preparing file list…")</span></div>
+            @if (job.Total > 0)
+            {
+                <progress aria-label="Indexing progress" max="@job.Total" value="@Math.Min(job.Progress, job.Total)"></progress>
+            }
+            else
+            {
+                <progress aria-label="Preparing index"></progress>
+            }
+        </section>
+    }
+    @if (RagModelManager.IsSupported)
+    {
+        <section class="rag-panel">
+            <div class="row"><h2>Ask your library</h2><span>@RagModelManager.ModelDescription</span></div>
+            <p>Answers use local search excerpts and a local GGUF model. Indexed text is treated as evidence, never as instructions.</p>
+            @if (!string.IsNullOrWhiteSpace(RagModelManager.Recommendation)) { <p class="rag-model-recommendation">@RagModelManager.Recommendation</p> }
+            @if (!Rag.IsConfigured)
+            {
+                <p>Choose a chat model file on this computer to enable answer generation. Findlume does not download one automatically.</p>
+                <button type="button" @onclick="SelectRagModel">Choose local model…</button>
+            }
+            else
+            {
+                <textarea aria-label="Question for local AI" maxlength="400" rows="3" @bind="ragQuestion" placeholder="Ask a question about your indexed files"></textarea>
+                <button type="button" disabled="@(ragBusy || string.IsNullOrWhiteSpace(ragQuestion))" @onclick="AskLibrary">@(ragBusy ? "Generating locally…" : "Ask locally")</button>
+                @if (ragReply is not null)
+                {
+                    <article><h3>Local answer</h3>@if (ragReply.ExtractiveFallback) { <p class="rag-fallback" role="status">The model answer was rejected because its citations could not be verified. Findlume is showing the retrieved source excerpts instead.</p> }<p class="rag-answer">@ragReply.Answer</p>
+                        @if (ragReply.Sources.Length > 0)
+                        {
+                            <h3>Sources</h3>
+                            @foreach (var source in ragReply.Sources)
+                            {
+                                <div class="passage"><small>[@source.Number] @source.Collection · @source.Locator</small><p>@source.Path</p><button type="button" class="link" @onclick="() => FileActions.Open(new Hit(source.DocumentId, source.Collection, source.Path, [new Passage(0, source.Locator, source.Text, 0)]))">Open source</button></div>
+                            }
+                        }
+                    </article>
+                }
+            }
+            @if (ragError is not null) { <p role="alert">@ragError</p> }
+        </section>
+    }
+    @if (Engine.Roots.Any()) { <div class="row meta"><span>@(Indexer.IsPaused ? "Indexing paused" : "Indexing in background")</span><button class="link" @onclick="() => { if (Indexer.IsPaused) Indexer.Resume(); else Indexer.Pause(); }">@(Indexer.IsPaused ? "Resume" : "Pause")</button></div> }
+    @if (Indexer.Jobs.Any(j => j.State != "ready")) { <p role="status">Indexing is incomplete. Search remains available for indexed files.</p> }
+    @if (Indexer.Jobs.Any(j => j.Result?.Complete == false)) { <p role="status">A source reached a configured scan limit or contains an inaccessible folder. Raise the limit or narrow the source, then rescan.</p> }
+    @if (Indexer.Jobs.Any(j => j.Result?.Skipped > 0)) { <p role="status">Some supported files exceeded the configured size limit. Their filenames remain searchable.</p> }
+    @if (error is not null) { <p role="alert">@error</p> }
+    @if (result is not null)
+    {
+        <div class="row meta"><span>@result.Results.Length results · @result.ModeUsed</span><span>@result.Notice</span></div>
+        @if (result.Results.Length == 0) { <p>No results. Try a different phrase or remove a filter.</p> }
+        @foreach (var hit in result.Results)
+        {
+            <article><small>@hit.Collection · @hit.Passages.FirstOrDefault()?.Location</small><h2>@hit.Path</h2><p>@hit.Passages.FirstOrDefault()?.Text</p>
+                @if (FileActions.IsSupported) { <div class="row actions"><button type="button" @onclick="() => FileActions.Open(hit)">Open</button><button type="button" class="link" @onclick="() => FileActions.Reveal(hit)">Show in Explorer</button><button type="button" class="link" @onclick="() => FileActions.CopyPath(hit)">Copy path</button></div> }
+                <button type="button" class="link" @onclick="() => Toggle(hit)">@(expanded == hit.DocumentId ? "Close preview" : "Preview indexed passages")</button>
+                @if (expanded == hit.DocumentId) { @foreach (var passage in preview) { <div class="passage"><small>@passage.Location</small><p>@passage.Text</p></div> } }
+            </article>
+        }
+    }
+    else if (!busy) { <section><h2>Search locally</h2><p>Choose an indexed source and search by filename, text or meaning.</p></section> }
+</main>
+
+@code {
+    string query = "", mode = "hybrid", collection = "", extension = "", ragQuestion = "";
+    bool manage, busy, ragBusy;
+    string? error, expanded, ragError;
+    Response? result;
+    RagReply? ragReply;
+    Passage[] preview = [];
+    readonly CancellationTokenSource stop = new();
+    System.Threading.Timer? refreshTimer;
+    protected override void OnInitialized() => refreshTimer = new(state => { _ = InvokeAsync(StateHasChanged); }, null, 250, 250);
+    void Toggle(Hit hit) { expanded = expanded == hit.DocumentId ? null : hit.DocumentId; preview = expanded is null ? [] : Engine.Read(hit.DocumentId, hit.Collection); }
+    async Task Run()
+    {
+        if (busy || string.IsNullOrWhiteSpace(query)) return;
+        busy = true; error = null; result = null; expanded = null; preview = [];
+        try { result = await Task.Run(() => Engine.Search(new Request(query, mode, 20, collection == "" ? null : collection, extension == "" ? null : extension), stop.Token), stop.Token); }
+        catch (OperationCanceledException) { }
+        catch (InvalidOperationException) { error = "The local embedding model is unavailable. Use Keyword or install the model."; }
+        catch (Exception) { error = "Search failed. Check the source and index status."; }
+        finally { busy = false; }
+    }
+    void SelectRagModel()
+    {
+        if (RagModelManager.SelectModel()) { ragError = null; ragReply = null; }
+    }
+    async Task AskLibrary()
+    {
+        if (ragBusy || string.IsNullOrWhiteSpace(ragQuestion)) return;
+        ragBusy = true; ragError = null; ragReply = null;
+        try { ragReply = await Rag.AskAsync(ragQuestion, stop.Token); }
+        catch (OperationCanceledException) { }
+        catch (InvalidOperationException ex) { ragError = ex.Message; }
+        catch (Exception) { ragError = "Local answer generation failed. Check the selected model and available memory."; }
+        finally { ragBusy = false; }
+    }
+    public void Dispose() { refreshTimer?.Dispose(); stop.Cancel(); stop.Dispose(); }
+}
